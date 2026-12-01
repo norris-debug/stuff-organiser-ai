@@ -27,6 +27,21 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+      - name: Install pinned NDK up front (Gradle auto-download hit a corrupt-zip flake)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          for attempt in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"; then
+              echo "NDK 27.0.12077973 installed (attempt $attempt)"
+              exit 0
+            fi
+            echo "NDK install attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          echo "NDK 27.0.12077973 failed to install after 3 attempts"
+          exit 1
+
       - run: flutter build apk --debug
 
       - uses: actions/upload-artifact@v4
